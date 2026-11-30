@@ -11,3 +11,6 @@ desktop.ini
 # Output locali dell'anteprima
 .claude/preview-output.pdf
 *.log
+
+# Immagine di riferimento (stock con watermark, non va pubblicata)
+icon/

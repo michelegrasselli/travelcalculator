@@ -8,7 +8,11 @@ $pkg    = Join-Path $root 'TravelCalculator-Installazione'
 $app    = Join-Path $pkg 'app'
 $assets = Join-Path $root 'assets'
 
-# --- disegno dell'icona (aereo di carta + simbolo euro su sfondo indaco/viola)
+# --- disegno dell'icona: aereo visto dall'alto in due toni di azzurro, in diagonale,
+#     con moneta dell'euro sotto; sfondo trasparente.
+function New-PolyF($list) {
+  return [System.Drawing.PointF[]]($list | ForEach-Object { New-Object System.Drawing.PointF ([single]$_[0]), ([single]$_[1]) })
+}
 function New-IconBitmap([int]$size) {
   $bmp = New-Object System.Drawing.Bitmap $size, $size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -16,33 +20,41 @@ function New-IconBitmap([int]$size) {
   $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
   $g.Clear([System.Drawing.Color]::Transparent)
   $s = $size / 24.0
-  $r = 5.5 * $s
-  $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-  $w = $size - 1
-  $path.AddArc(0, 0, 2 * $r, 2 * $r, 180, 90)
-  $path.AddArc($w - 2 * $r, 0, 2 * $r, 2 * $r, 270, 90)
-  $path.AddArc($w - 2 * $r, $w - 2 * $r, 2 * $r, 2 * $r, 0, 90)
-  $path.AddArc(0, $w - 2 * $r, 2 * $r, 2 * $r, 90, 90)
-  $path.CloseFigure()
-  $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush (New-Object System.Drawing.Point 0, 0), (New-Object System.Drawing.Point $size, $size), ([System.Drawing.Color]::FromArgb(255, 79, 70, 229)), ([System.Drawing.Color]::FromArgb(255, 168, 85, 247))
-  $g.FillPath($brush, $path)
-  # aereo
-  $pts = @(@(3.2, 12.4), @(20.8, 4.6), @(16.0, 19.4), @(11.6, 14.6), @(7.0, 17.2), @(7.9, 12.6)) | ForEach-Object { New-Object System.Drawing.PointF ([single]($_[0] * $s)), ([single]($_[1] * $s)) }
-  $white = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::White)
-  $g.FillPolygon($white, [System.Drawing.PointF[]]$pts)
-  $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(255, 124, 58, 237)), ([single](0.9 * $s))
-  $g.DrawLine($pen, [single](11.6 * $s), [single](14.6 * $s), [single](20.8 * $s), [single](4.6 * $s))
-  # moneta euro
-  if ($size -ge 24) {
-    $cx = 6.2 * $s; $cy = 18.6 * $s; $cr = 4.3 * $s
-    $g.FillEllipse((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 245, 158, 11))), [single]($cx - $cr), [single]($cy - $cr), [single](2 * $cr), [single](2 * $cr))
-    $g.DrawEllipse((New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([single](0.7 * $s))), [single]($cx - $cr), [single]($cy - $cr), [single](2 * $cr), [single](2 * $cr))
-    $font = New-Object System.Drawing.Font 'Segoe UI', ([single](5.2 * $s)), ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
-    $sf = New-Object System.Drawing.StringFormat
-    $sf.Alignment = [System.Drawing.StringAlignment]::Center
-    $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
-    $g.DrawString([string][char]0x20AC, $font, $white, (New-Object System.Drawing.RectangleF ([single]($cx - $cr)), ([single]($cy - $cr + 0.2 * $s)), ([single](2 * $cr)), ([single](2 * $cr))), $sf)
+
+  # aereo disegnato con il muso in alto (coordinate -10..10) e poi ruotato di 45°
+  $half = @(@(0, -10.4), @(0.75, -10.0), @(1.25, -8.8), @(1.35, -2.6), @(9.6, 2.0), @(9.9, 2.6), @(9.6, 3.2),
+            @(1.35, 1.3), @(1.1, 6.6), @(3.9, 8.6), @(4.0, 9.3), @(3.7, 9.6), @(0.6, 8.9), @(0, 9.9))
+  $right = New-PolyF $half
+  $left  = New-PolyF ($half | ForEach-Object { ,@(-$_[0], $_[1]) })
+  $engR = New-PolyF @(@(3.3, -2.0), @(4.5, -2.0), @(4.5, 0.2), @(3.3, 0.2))
+  $engR2 = New-PolyF @(@(6.0, -0.5), @(7.1, -0.5), @(7.1, 1.6), @(6.0, 1.6))
+  $engL = New-PolyF @(@(-3.3, -2.0), @(-4.5, -2.0), @(-4.5, 0.2), @(-3.3, 0.2))
+  $engL2 = New-PolyF @(@(-6.0, -0.5), @(-7.1, -0.5), @(-7.1, 1.6), @(-6.0, 1.6))
+  $light = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 47, 170, 226))
+  $dark  = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 37, 112, 150))
+
+  $state = $g.Save()
+  $g.TranslateTransform([single](12.0 * $s), [single](8.6 * $s))
+  $g.RotateTransform(45)
+  $g.ScaleTransform([single](0.76 * $s), [single](0.76 * $s))
+  $g.FillPolygon($dark, $engL); $g.FillPolygon($dark, $engL2)
+  $g.FillPolygon($light, $engR); $g.FillPolygon($light, $engR2)
+  $g.FillPolygon($dark, $left)
+  $g.FillPolygon($light, $right)
+  $g.Restore($state)
+
+  # moneta euro sotto l'aereo
+  $cx = 12.0 * $s; $cy = 19.4 * $s; $cr = 4.3 * $s
+  $g.FillEllipse((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 245, 158, 11))), [single]($cx - $cr), [single]($cy - $cr), [single](2 * $cr), [single](2 * $cr))
+  if ($size -ge 32) {
+    $g.DrawEllipse((New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(255, 217, 119, 6)), ([single](0.55 * $s))), [single]($cx - $cr + 0.3 * $s), [single]($cy - $cr + 0.3 * $s), [single](2 * $cr - 0.6 * $s), [single](2 * $cr - 0.6 * $s))
   }
+  $font = New-Object System.Drawing.Font 'Segoe UI', ([single](5.5 * $s)), ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
+  $sf = New-Object System.Drawing.StringFormat
+  $sf.Alignment = [System.Drawing.StringAlignment]::Center
+  $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
+  $white = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::White)
+  $g.DrawString([string][char]0x20AC, $font, $white, (New-Object System.Drawing.RectangleF ([single]($cx - $cr)), ([single]($cy - $cr + 0.25 * $s)), ([single](2 * $cr)), ([single](2 * $cr))), $sf)
   $g.Dispose()
   return $bmp
 }
