@@ -8,9 +8,8 @@ window.TCCalc = (function () {
 
   var CATS = ['HW', 'SW', 'PMPE', 'Varie'];
   var FORMAT = 'travelcalculator-project';
-  var FILE_VERSION = 1;
+  var FILE_VERSION = 2; // v2: nessuna data reale (i file v1 restano importabili, startDate viene ignorata)
   var PEOPLE_PER_CAR = 3;
-  var DAY = 86400000;
 
   var DEFAULT_SETUP = {
     mode: 'estero',          // 'estero' | 'italia'
@@ -22,8 +21,7 @@ window.TCCalc = (function () {
     hotel: 80,               // €/notte
     airportCar: 150,         // € per singola tratta PER/DA aeroporto
     siteCar: 150,            // €/giorno auto in loco
-    flight: null,            // € volo solo andata (nessun default)
-    startDate: null          // lunedì della prima settimana (YYYY-MM-DD)
+    flight: null             // € volo solo andata (nessun default)
   };
 
   var COST_KEYS = ['flights', 'airportCar', 'siteCar', 'hotel', 'lunch', 'dinner', 'allowance'];
@@ -40,37 +38,14 @@ window.TCCalc = (function () {
 
   /* ----------------------------- utilità ----------------------------- */
   function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3); }
-  function pad2(n) { return String(n).padStart(2, '0'); }
-  function parseISO(s) {
-    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
-    var y = +s.slice(0, 4), m = +s.slice(5, 7), d = +s.slice(8, 10);
-    var dt = new Date(Date.UTC(y, m - 1, d));
-    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
-    return dt;
-  }
-  function toISO(dt) { return dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate()); }
-  function addDays(iso, n) {
-    var d = parseISO(iso);
-    if (!d) return iso;
-    return toISO(new Date(d.getTime() + n * DAY));
-  }
-  function mondayOf(iso) {
-    var d = parseISO(iso);
-    if (!d) return null;
-    var wd = (d.getUTCDay() + 6) % 7;
-    return toISO(new Date(d.getTime() - wd * DAY));
-  }
-  function todayISO() {
-    var n = new Date();
-    return n.getFullYear() + '-' + pad2(n.getMonth() + 1) + '-' + pad2(n.getDate());
-  }
-  function isoWeek(iso) {
-    var d = parseISO(iso);
-    if (!d) return 0;
-    var t = new Date(d.getTime());
-    t.setUTCDate(t.getUTCDate() + 3 - ((t.getUTCDay() + 6) % 7));
-    var firstThu = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
-    return 1 + Math.round(((t - firstThu) / DAY - 3 + ((firstThu.getUTCDay() + 6) % 7)) / 7);
+  var WD_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+  /** giorno assoluto (0 = lunedì della settimana 1) → "Sett. 1 Lun" */
+  function dayLabel(abs) { return 'Sett. ' + (Math.floor(abs / 7) + 1) + ' ' + WD_SHORT[abs % 7]; }
+  /** permanenza → "Sett. 1 Lun – Ven" oppure "Sett. 1 Lun – Sett. 2 Dom" */
+  function stayLabel(st) {
+    var a = dayLabel(st.start);
+    if (Math.floor(st.start / 7) === Math.floor(st.end / 7)) return a + ' – ' + WD_SHORT[st.end % 7];
+    return a + ' – ' + dayLabel(st.end);
   }
   function money(v) {
     if (v === null || v === undefined || v === '') return null;
@@ -93,15 +68,11 @@ window.TCCalc = (function () {
   /* ----------------------------- modello ----------------------------- */
   function newSetup() {
     var s = JSON.parse(JSON.stringify(DEFAULT_SETUP));
-    s.startDate = mondayOf(todayISO());
     return s;
   }
   function newProject() {
-    var now = new Date().toISOString();
     return {
       name: 'Nuova trasferta',
-      createdAt: now,
-      updatedAt: now,
       setup: newSetup(),
       markupPct: 0,
       weeks: [{ id: uid(), people: [] }],
@@ -134,7 +105,6 @@ window.TCCalc = (function () {
       s[k] = v === null ? d[k] : v;
     });
     s.flight = money(raw.flight);
-    s.startDate = mondayOf(raw.startDate) || d.startDate;
     return s;
   }
   function normalizeProject(raw) {
@@ -142,7 +112,6 @@ window.TCCalc = (function () {
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.weeks)) throw new Error('File non riconosciuto: non è una trasferta di TravelCalculator.');
     var p = newProject();
     p.name = String(raw.name || p.name).slice(0, 80);
-    if (typeof raw.createdAt === 'string') p.createdAt = raw.createdAt;
     p.setup = normalizeSetup(raw.setup);
     var mk = parseFloat(raw.markupPct);
     p.markupPct = isFinite(mk) ? Math.max(-100, Math.min(1000, Math.round(mk * 100) / 100)) : 0;
@@ -176,7 +145,7 @@ window.TCCalc = (function () {
     return p;
   }
   function exportFile(project) {
-    return { format: FORMAT, version: FILE_VERSION, exportedAt: new Date().toISOString(), project: project };
+    return { format: FORMAT, version: FILE_VERSION, project: project };
   }
 
   /* ----------------------------- calcolo ----------------------------- */
@@ -352,11 +321,10 @@ window.TCCalc = (function () {
     var markup = round2(subtotal * (project.markupPct || 0) / 100);
 
     var weeksOut = weekCosts.map(function (c, i) {
-      var start = addDays(s.startDate, i * 7);
       var people = 0;
       rids.forEach(function (rid) { if (resources[rid].weekDays[i] > 0) people++; });
       return {
-        index: i, start: start, end: addDays(start, 6), cw: isoWeek(start),
+        index: i,
         costs: c, total: round2(sumCosts(c)), people: people,
         personDays: rids.reduce(function (a, rid) { return a + resources[rid].weekDays[i]; }, 0)
       };
@@ -393,17 +361,14 @@ window.TCCalc = (function () {
         personDays: personDays,
         personNights: personNights
       },
-      warnings: warnings,
-      dateFrom: s.startDate,
-      dateTo: addDays(s.startDate, nWeeks * 7 - 1)
+      warnings: warnings
     };
   }
 
   return {
     CATS: CATS, FORMAT: FORMAT, FILE_VERSION: FILE_VERSION, COST_KEYS: COST_KEYS, COST_LABELS: COST_LABELS,
     DEFAULT_SETUP: DEFAULT_SETUP, PEOPLE_PER_CAR: PEOPLE_PER_CAR,
-    uid: uid, parseISO: parseISO, toISO: toISO, addDays: addDays, mondayOf: mondayOf, isoWeek: isoWeek,
-    todayISO: todayISO, money: money, round2: round2, parseRid: parseRid, ridCompare: ridCompare,
+    WD_SHORT: WD_SHORT, uid: uid, dayLabel: dayLabel, stayLabel: stayLabel, money: money, round2: round2, parseRid: parseRid, ridCompare: ridCompare,
     newProject: newProject, newSetup: newSetup, newPerson: newPerson, nextRid: nextRid,
     normalizeProject: normalizeProject, exportFile: exportFile, compute: compute
   };

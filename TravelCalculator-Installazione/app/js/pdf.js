@@ -11,8 +11,6 @@ window.TCPdf = (function () {
   var INK = [0.06, 0.09, 0.16], MUTED = [0.39, 0.45, 0.55], FAINT = [0.9, 0.92, 0.95];
   var ACCENT = [0.31, 0.27, 0.9], ACCENT_SOFT = [0.93, 0.94, 1], HEAD_FILL = [0.97, 0.98, 1];
   var BLUE = [0.15, 0.39, 0.92], BLUE_SOFT = [0.86, 0.92, 1], WEEKEND = [1, 0.96, 0.93];
-  var MONTHS_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-  var WD = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 
   /* --------------------------- testo --------------------------- */
   // larghezze Helvetica (1/1000 em) per i caratteri 32..126
@@ -50,12 +48,6 @@ window.TCPdf = (function () {
     var s = String(int).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     return (neg ? '-' : '') + s + ',' + String(dec).padStart(2, '0') + ' €';
   }
-  function fmtDay(iso, withYear) {
-    var d = C.parseISO(iso);
-    if (!d) return '-';
-    return d.getUTCDate() + ' ' + MONTHS_SHORT[d.getUTCMonth()] + (withYear ? ' ' + d.getUTCFullYear() : '');
-  }
-  function absDate(start, abs) { return C.addDays(start, abs); }
 
   /* --------------------------- pagina --------------------------- */
   function Doc() { this.pages = []; this.newPage(); }
@@ -140,10 +132,9 @@ window.TCPdf = (function () {
     doc.text(M + 14, doc.y - 8, 'TRAVELCALCULATOR BY MG V0', 7.5, { bold: true, color: ACCENT });
     doc.text(M + 14, doc.y - 26, fit(project.name, CW - 200, 17, true), 17, { bold: true });
     doc.text(M + 14, doc.y - 42, (r.italy ? 'Trasferta Italia' + (r.noFlights ? ' senza voli' : '') : 'Trasferta estero') +
-      '  ·  ' + fmtDay(res.dateFrom) + ' - ' + fmtDay(res.dateTo, true) + '  ·  ' + project.weeks.length + ' settimane', 9, { color: MUTED });
+      '  ·  ' + project.weeks.length + (project.weeks.length === 1 ? ' settimana' : ' settimane') + '  ·  preventivo spese', 9, { color: MUTED });
     doc.text(M + CW - 12, doc.y - 10, 'TravelCalculator', 13, { bold: true, color: ACCENT, align: 'right' });
     doc.text(M + CW - 12, doc.y - 21, 'BY MICHELE GRASSELLI', 6.5, { color: MUTED, align: 'right' });
-    doc.text(M + CW - 12, doc.y - 42, 'Generato il ' + fmtDay(C.todayISO(), true), 8, { color: MUTED, align: 'right' });
     doc.y -= 74;
 
     // box totale
@@ -168,7 +159,7 @@ window.TCPdf = (function () {
       ['Trasferta Italia senza voli', r.noFlights ? 'Si' : 'No', 'Auto per/da aeroporto', r.noFlights ? '- (senza voli)' : eur(s.airportCar) + ' / tratta'],
       ['Indennità di trasferta', eur(r.allowance) + ' / notte', 'Auto in loco', eur(s.siteCar) + ' / giorno'],
       ['Pranzo', eur(s.lunch), 'Volo solo andata', r.noFlights ? '- (senza voli)' : (s.flight ? eur(s.flight) : 'non impostato')],
-      ['Cena', eur(s.dinner), 'Prima settimana', fmtDay(s.startDate, true)]
+      ['Cena', eur(s.dinner), 'Durata', project.weeks.length * 7 + ' giorni (' + project.weeks.length + ' sett.)']
     ];
     doc.table([
       { label: 'Voce', w: 0.25, color: MUTED }, { label: 'Valore', w: 0.25, bold: true },
@@ -203,7 +194,7 @@ window.TCPdf = (function () {
     doc.heading('Costi per settimana', 'spese varie escluse');
     var wRows = res.weeks.map(function (w) {
       var k = w.costs;
-      return { cells: ['Sett. ' + (w.index + 1), 'CW' + w.cw, fmtDay(w.start) + ' - ' + fmtDay(w.end), w.people, w.personDays,
+      return { cells: ['Settimana ' + (w.index + 1), w.people, w.personDays,
         eur(k.flights), eur(k.airportCar + k.siteCar), eur(k.hotel), eur(k.lunch + k.dinner), eur(k.allowance), eur(w.total)] };
     });
     var sumK = { flights: 0, car: 0, hotel: 0, meals: 0, allowance: 0, total: 0, pd: 0 };
@@ -211,12 +202,12 @@ window.TCPdf = (function () {
       sumK.flights += w.costs.flights; sumK.car += w.costs.airportCar + w.costs.siteCar; sumK.hotel += w.costs.hotel;
       sumK.meals += w.costs.lunch + w.costs.dinner; sumK.allowance += w.costs.allowance; sumK.total += w.total; sumK.pd += w.personDays;
     });
-    wRows.push({ cells: ['Totale', '', '', c.people, sumK.pd, eur(sumK.flights), eur(sumK.car), eur(sumK.hotel), eur(sumK.meals), eur(sumK.allowance), eur(sumK.total)], bold: true, fill: HEAD_FILL });
+    wRows.push({ cells: ['Totale', c.people, sumK.pd, eur(sumK.flights), eur(sumK.car), eur(sumK.hotel), eur(sumK.meals), eur(sumK.allowance), eur(sumK.total)], bold: true, fill: HEAD_FILL });
     doc.table([
-      { label: 'Sett.', w: 0.07 }, { label: 'CW', w: 0.07, color: MUTED }, { label: 'Periodo', w: 0.12 },
-      { label: 'Pers.', w: 0.05, align: 'right' }, { label: 'Gg-pers.', w: 0.07, align: 'right' },
+      { label: 'Settimana', w: 0.16 },
+      { label: 'Persone', w: 0.08, align: 'right' }, { label: 'Giorni-pers.', w: 0.12, align: 'right' },
       { label: 'Voli', w: 0.1, align: 'right' }, { label: 'Auto', w: 0.1, align: 'right' }, { label: 'Hotel', w: 0.1, align: 'right' },
-      { label: 'Pasti', w: 0.1, align: 'right' }, { label: 'Indennità', w: 0.1, align: 'right' }, { label: 'Totale', w: 0.12, align: 'right', bold: true }
+      { label: 'Pasti', w: 0.1, align: 'right' }, { label: 'Indennità', w: 0.1, align: 'right' }, { label: 'Totale', w: 0.14, align: 'right', bold: true }
     ], wRows, { size: 7.8 });
 
     // per risorsa
@@ -227,14 +218,14 @@ window.TCPdf = (function () {
     } else {
       var rRows = res.resources.map(function (p) {
         var k = p.costs;
-        var periods = p.stays.map(function (st) { return fmtDay(absDate(s.startDate, st.start)) + '-' + fmtDay(absDate(s.startDate, st.end)); }).join(', ');
+        var periods = p.stays.map(C.stayLabel).join(', ');
         return { cells: [p.rid, periods, p.days, p.nights, eur(k.flights), eur(k.airportCar + k.siteCar), eur(k.hotel), eur(k.lunch + k.dinner), eur(k.allowance), eur(p.total)] };
       });
       rRows.push({ cells: ['Totale', c.trips + ' viaggi', c.personDays, c.personNights, eur(res.totals.flights), eur(res.totals.airportCar + res.totals.siteCar),
         eur(res.totals.hotel), eur(res.totals.lunch + res.totals.dinner), eur(res.totals.allowance), eur(res.travel)], bold: true, fill: HEAD_FILL });
       doc.table([
-        { label: 'Risorsa', w: 0.08, bold: true }, { label: 'Periodi on site', w: 0.19, color: MUTED },
-        { label: 'Giorni', w: 0.06, align: 'right' }, { label: 'Notti', w: 0.06, align: 'right' },
+        { label: 'Risorsa', w: 0.08, bold: true }, { label: 'Periodi on site', w: 0.21, color: MUTED },
+        { label: 'Giorni', w: 0.05, align: 'right' }, { label: 'Notti', w: 0.05, align: 'right' },
         { label: 'Voli', w: 0.1, align: 'right' }, { label: 'Auto', w: 0.1, align: 'right' }, { label: 'Hotel', w: 0.1, align: 'right' },
         { label: 'Pasti', w: 0.1, align: 'right' }, { label: 'Indennità', w: 0.1, align: 'right' }, { label: 'Totale', w: 0.11, align: 'right', bold: true }
       ], rRows, { size: 7.8 });
@@ -257,11 +248,10 @@ window.TCPdf = (function () {
     // pianificazione
     doc.heading('Pianificazione presenze', 'pieno = giorno spuntato · tenue = on site nel weekend tra settimane collegate');
     project.weeks.forEach(function (w, wi) {
-      var wk = res.weeks[wi];
       var people = w.people.slice().sort(function (a, b) { return C.ridCompare(a.rid, b.rid); });
-      var cols = [{ label: 'Sett. ' + (wi + 1) + ' · CW' + wk.cw, w: 0.2, bold: true }];
+      var cols = [{ label: 'Settimana ' + (wi + 1), w: 0.2, bold: true }];
       for (var i = 0; i < 7; i++) {
-        cols.push({ label: WD[i] + ' ' + C.parseISO(C.addDays(wk.start, i)).getUTCDate(), w: 0.065, align: 'center' });
+        cols.push({ label: C.WD_SHORT[i], w: 0.065, align: 'center' });
       }
       cols.push({ label: 'Giorni', w: 0.1, align: 'right' }, { label: 'Notti', w: 0.1, align: 'right' }, { label: 'Costo', w: 0.145, align: 'right', bold: true });
       var rows = people.length ? people.map(function (p) {

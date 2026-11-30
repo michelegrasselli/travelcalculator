@@ -6,8 +6,6 @@
 
   var C = window.TCCalc;
   var STORE = 'travelcalculator.project.v1';
-  var MONTHS_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-  var WD = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
   var WD_LONG = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
   var CAT_COLORS = { HW: '#4f46e5', SW: '#0d9488', PMPE: '#d97706', Varie: '#db2777' };
   var KEY_COLORS = {
@@ -29,12 +27,6 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function fmtDay(iso, withYear) {
-    var d = C.parseISO(iso);
-    if (!d) return '—';
-    return d.getUTCDate() + ' ' + MONTHS_SHORT[d.getUTCMonth()] + (withYear ? ' ' + d.getUTCFullYear() : '');
-  }
-  function fmtRange(a, b) { return fmtDay(a) + ' – ' + fmtDay(b, true); }
   function slug(s) {
     var out = String(s || 'trasferta').normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
@@ -52,7 +44,6 @@
     return C.newProject();
   }
   function save() {
-    state.project.updatedAt = new Date().toISOString();
     try { localStorage.setItem(STORE, JSON.stringify(state.project)); } catch (e) { /* storage pieno o bloccato */ }
   }
   function snapshot() { return JSON.stringify(state.project); }
@@ -114,7 +105,6 @@
       var v = s[inp.dataset.k];
       inp.value = v === null || v === undefined ? '' : v;
     });
-    $('startDate').value = s.startDate;
     $('noFlights').checked = !!s.noFlights;
   }
   function renderSetupState() {
@@ -142,7 +132,7 @@
     warn.hidden = !state.result.warnings.length;
     warn.textContent = state.result.warnings.join(' ');
     var meta = (italy ? 'Trasferta Italia' + (r.noFlights ? ' senza voli' : '') : 'Trasferta estero') +
-      ' · indennità ' + eur(r.allowance) + '/notte · ' + fmtRange(state.result.dateFrom, state.result.dateTo);
+      ' · indennità ' + eur(r.allowance) + '/notte · ' + state.project.weeks.length + (state.project.weeks.length === 1 ? ' settimana' : ' settimane');
     $('projectMeta').textContent = meta;
   }
 
@@ -165,8 +155,7 @@
       }).join('');
       var head = '<div class="week-head">' +
         '<span class="week-badge">Settimana ' + (wi + 1) + '</span>' +
-        '<span class="week-cw">CW' + wk.cw + '</span>' +
-        '<span class="week-dates">' + fmtRange(wk.start, wk.end) + '</span>' +
+        '<span class="week-dates">' + wk.people + (wk.people === 1 ? ' persona' : ' persone') + ' · ' + wk.personDays + ' giorni-persona</span>' +
         '<div class="steppers">' + steppers + '</div>' +
         '<span class="week-total" title="Costo della settimana (spese varie escluse)">' + eur(wk.total) + '</span>' +
         '<button type="button" class="icon-btn" data-act="continue" title="Continua tutte le risorse nella settimana successiva (restano on site nel weekend)">' + ICON_NEXT + '</button>' +
@@ -176,9 +165,9 @@
       if (!people.length) {
         body = '<div class="week-empty">Nessuna persona. Usa <b>+</b> su HW, SW, PMPE o Varie, oppure trascina qui una risorsa da un\'altra settimana.</div>';
       } else {
-        var ths = WD.map(function (d, i) {
+        var ths = C.WD_SHORT.map(function (d, i) {
           return '<th class="day' + (i >= 5 ? ' we' : '') + '" data-act="col" data-d="' + i + '" title="' + WD_LONG[i] + ': clic per spuntare/togliere tutti">' +
-            d + '<small>' + C.parseISO(C.addDays(wk.start, i)).getUTCDate() + '</small></th>';
+            C.WD_SHORT[i] + '</th>';
         }).join('');
         var rows = people.map(function (p) {
           var r = res.byRid[p.rid];
@@ -284,7 +273,7 @@
       return row(CAT_COLORS[k.cat], k.cat, k.total, k.people + (k.people === 1 ? ' persona' : ' persone'), k.total / travelBase * 100);
     }).join('');
     $('sumWeeks').innerHTML = res.weeks.map(function (w) {
-      return row(null, 'Sett. ' + (w.index + 1) + ' · CW' + w.cw, w.total, w.people + ' pers. · ' + fmtDay(w.start), undefined);
+      return row(null, 'Settimana ' + (w.index + 1), w.total, w.people + ' pers. · ' + w.personDays + ' gg-pers.', undefined);
     }).join('');
     if (!res.resources.length) {
       $('sumPeople').innerHTML = '<div class="sum-empty">Aggiungi persone alle settimane per vedere il dettaglio.</div>';
@@ -306,7 +295,7 @@
       '<span><b>' + c.personDays + '</b> giorni-persona</span>',
       '<span><b>' + c.personNights + '</b> notti</span>',
       '<span>auto max <b>' + c.maxCars + '</b></span>',
-      '<span>' + fmtRange(res.dateFrom, res.dateTo) + '</span>'
+      '<span>durata <b>' + state.project.weeks.length * 7 + '</b> giorni</span>'
     ];
     $('statsbar').innerHTML = parts.join('<span class="dot"></span>') + '<span class="pill">Totale ' + eur(res.total) + '</span>';
   }
@@ -460,7 +449,7 @@
     a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 2000);
   }
-  function baseName() { return slug(state.project.name) + '-' + C.todayISO(); }
+  function baseName() { return slug(state.project.name); }
   function exportJson() {
     var name = baseName() + '.json';
     download(JSON.stringify(C.exportFile(state.project), null, 2), 'application/json', name);
@@ -518,14 +507,6 @@
         var v = state.project.setup[inp.dataset.k];
         inp.value = v === null ? '' : v;
       });
-    });
-    $('startDate').addEventListener('change', function (e) {
-      var m = C.mondayOf(e.target.value);
-      if (!m) { e.target.value = state.project.setup.startDate; return; }
-      if (m !== e.target.value) toast('Le settimane partono di lunedì: data spostata al ' + fmtDay(m, true));
-      state.project.setup.startDate = m;
-      e.target.value = m;
-      refresh();
     });
     $('btnDefaults').addEventListener('click', function () {
       var snap = snapshot();

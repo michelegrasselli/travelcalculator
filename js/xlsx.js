@@ -128,7 +128,7 @@ window.TCXlsx = (function () {
       [],
       [{ v: 'Trasferta', s: ST.b }, project.name],
       [{ v: 'Tipo', s: ST.b }, r.italy ? 'Italia' + (r.noFlights ? ' senza voli' : '') : 'Estero'],
-      [{ v: 'Periodo', s: ST.b }, res.dateFrom + ' / ' + res.dateTo],
+      [{ v: 'Durata (giorni)', s: ST.b }, project.weeks.length * 7],
       [{ v: 'Settimane', s: ST.b }, project.weeks.length],
       [{ v: 'Persone', s: ST.b }, c.people],
       [{ v: 'Viaggi', s: ST.b }, c.trips],
@@ -168,31 +168,31 @@ window.TCXlsx = (function () {
     res.cats.forEach(function (k) { sum.push([k.cat, k.people, e(k.total)]); });
 
     // Settimane
-    var wk = [head(['Settimana', 'CW', 'Dal', 'Al', 'Persone', 'Giorni-persona', 'Voli', 'Auto aeroporto', 'Auto in loco', 'Hotel', 'Pranzi', 'Cene', 'Indennità', 'Totale'])];
+    var wk = [head(['Settimana', 'Persone', 'Giorni-persona', 'Voli', 'Auto aeroporto', 'Auto in loco', 'Hotel', 'Pranzi', 'Cene', 'Indennità', 'Totale'])];
     res.weeks.forEach(function (w) {
       var k = w.costs;
-      wk.push([w.index + 1, w.cw, w.start, w.end, w.people, w.personDays, e(k.flights), e(k.airportCar), e(k.siteCar), e(k.hotel), e(k.lunch), e(k.dinner), e(k.allowance), e(w.total, true)]);
+      wk.push([w.index + 1, w.people, w.personDays, e(k.flights), e(k.airportCar), e(k.siteCar), e(k.hotel), e(k.lunch), e(k.dinner), e(k.allowance), e(w.total, true)]);
     });
-    wk.push([{ v: 'Totale', s: ST.b }, '', '', '', c.people, c.personDays, e(res.totals.flights, true), e(res.totals.airportCar, true), e(res.totals.siteCar, true),
+    wk.push([{ v: 'Totale', s: ST.b }, c.people, c.personDays, e(res.totals.flights, true), e(res.totals.airportCar, true), e(res.totals.siteCar, true),
       e(res.totals.hotel, true), e(res.totals.lunch, true), e(res.totals.dinner, true), e(res.totals.allowance, true), e(res.travel, true)]);
 
     // Risorse
     var rs = [head(['Risorsa', 'Categoria', 'Viaggi', 'Periodi on site', 'Giorni', 'Notti', 'Voli', 'Auto aeroporto', 'Auto in loco', 'Hotel', 'Pranzi', 'Cene', 'Indennità', 'Totale'])];
     res.resources.forEach(function (p) {
       var k = p.costs;
-      var periods = p.stays.map(function (st) { return C.addDays(s.startDate, st.start) + ' / ' + C.addDays(s.startDate, st.end); }).join('; ');
+      var periods = p.stays.map(C.stayLabel).join('; ');
       rs.push([{ v: p.rid, s: ST.b }, p.cat, p.stays.length, periods, p.days, p.nights, e(k.flights), e(k.airportCar), e(k.siteCar), e(k.hotel), e(k.lunch), e(k.dinner), e(k.allowance), e(p.total, true)]);
     });
     rs.push([{ v: 'Totale', s: ST.b }, '', c.trips, '', c.personDays, c.personNights, e(res.totals.flights, true), e(res.totals.airportCar, true), e(res.totals.siteCar, true),
       e(res.totals.hotel, true), e(res.totals.lunch, true), e(res.totals.dinner, true), e(res.totals.allowance, true), e(res.travel, true)]);
 
     // Pianificazione
-    var pl = [head(['Settimana', 'CW', 'Risorsa'].concat(WD).concat(['Giorni', 'Notti', 'Costo settimana']))];
+    var pl = [head(['Settimana', 'Risorsa'].concat(WD).concat(['Giorni', 'Notti', 'Costo settimana']))];
     project.weeks.forEach(function (w, wi) {
       var people = w.people.slice().sort(function (a, b) { return C.ridCompare(a.rid, b.rid); });
       people.forEach(function (p) {
         var rr = res.byRid[p.rid];
-        var row = [wi + 1, res.weeks[wi].cw, { v: p.rid, s: ST.b }];
+        var row = [wi + 1, { v: p.rid, s: ST.b }];
         for (var d = 0; d < 7; d++) row.push(p.days[d] ? 'X' : (rr && rr.covered[wi * 7 + d] ? 'on site' : ''));
         row.push(rr ? rr.weekDays[wi] : 0, rr ? rr.weekNights[wi] : 0, e(rr ? rr.weekCost[wi] : 0));
         pl.push(row);
@@ -206,9 +206,9 @@ window.TCXlsx = (function () {
 
     var sheets = [
       { name: 'Riepilogo', xml: sheetXml(sum, [34, 16, 14, 34]) },
-      { name: 'Settimane', xml: sheetXml(wk, [11, 7, 12, 12, 9, 14, 12, 15, 13, 12, 12, 12, 12, 14]) },
-      { name: 'Risorse', xml: sheetXml(rs, [10, 11, 8, 46, 8, 8, 12, 15, 13, 12, 12, 12, 12, 14]) },
-      { name: 'Pianificazione', xml: sheetXml(pl, [11, 7, 10, 7, 7, 7, 7, 7, 7, 7, 8, 8, 16]) },
+      { name: 'Settimane', xml: sheetXml(wk, [11, 9, 14, 12, 15, 13, 12, 12, 12, 12, 14]) },
+      { name: 'Risorse', xml: sheetXml(rs, [10, 11, 8, 40, 8, 8, 12, 15, 13, 12, 12, 12, 12, 14]) },
+      { name: 'Pianificazione', xml: sheetXml(pl, [11, 10, 7, 7, 7, 7, 7, 7, 7, 8, 8, 16]) },
       { name: 'Spese varie', xml: sheetXml(ex, [46, 10, 16, 14]) }
     ];
 

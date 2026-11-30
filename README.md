@@ -9,8 +9,8 @@ Può anche essere installata su Windows con la cartella `TravelCalculator-Instal
 - **Setup** in alto: trasferta **Italia / Estero** (estero di default), switch
   **Trasferta Italia senza voli**, indennità per notte fuori (Italia 15 €, estero 26 €),
   pranzo (25 €), cena (35 €), hotel (80 €/notte), auto per/da aeroporto (150 €/tratta),
-  auto in loco (150 €/giorno), volo solo andata (da inserire), data della prima settimana.
-- **Settimane**: si aggiungono le persone per categoria **HW, SW, PMPE, Varie**, numerate
+  auto in loco (150 €/giorno), volo solo andata (da inserire).
+- **Settimane** (Settimana 1, 2, 3…, non legate al calendario: l'app serve solo a preventivare): si aggiungono le persone per categoria **HW, SW, PMPE, Varie**, numerate
   (HW1, HW2, SW1…). Per ogni persona si spuntano i giorni Lun–Dom (tutti spuntati di default).
 - **Drag & drop**: trascinando una risorsa (es. HW1) su un'altra settimana la stessa persona
   resta on site nel weekend, senza voli in mezzo. Il pulsante *on site / rientra* permette di
@@ -67,16 +67,18 @@ Dettagli in `TravelCalculator-Installazione/LEGGIMI.txt`.
 ```json
 {
   "format": "travelcalculator-project",
-  "version": 1,
-  "exportedAt": "2026-11-30T10:00:00.000Z",
+  "version": 2,
   "project": {
     "name": "Trasferta cliente",
     "setup": { "mode": "estero", "noFlights": false, "allowanceItaly": 15, "allowanceAbroad": 26,
                "lunch": 25, "dinner": 35, "hotel": 80, "airportCar": 150, "siteCar": 150,
-               "flight": 300, "startDate": "2026-11-30" },
+               "flight": 300 },
     "markupPct": 10,
     "weeks": [ { "id": "w1", "people": [ { "rid": "HW1", "days": [true,true,true,true,true,true,true], "linked": true } ] } ],
     "extras": [ { "id": "e1", "desc": "Visto", "qty": 2, "unit": 60 } ]
   }
 }
 ```
+
+I file JSON della versione 1 (che contenevano la data della prima settimana) restano importabili:
+la data viene semplicemente ignorata.
