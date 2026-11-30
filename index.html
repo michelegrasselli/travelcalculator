@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="TravelCalculator by MG — stima dei costi di trasferta lavorativa: voli, hotel, pasti, auto, indennità, spese varie e maggiorazione.">
+  <title>TravelCalculator by MG V0</title>
+  <link rel="icon" href="assets/icon.png" type="image/png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M3.5 13.2l17-7.4-4.6 14-4.4-4.9-4.6 2.6.9-4.5z" fill="#fff" opacity=".95"/>
+            <path d="M11.5 14.9l9-9.1" stroke="#7c3aed" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="app-name">TravelCalculator by MG V0</div>
+          <input id="projectName" class="project-name" value="Nuova trasferta" maxlength="80"
+                 aria-label="Nome della trasferta" spellcheck="false" autocomplete="off">
+          <div class="project-meta" id="projectMeta">—</div>
+        </div>
+        <div class="app-title" aria-label="TravelCalculator by Michele Grasselli">
+          <span class="app-title-main">TravelCalculator</span>
+          <span class="app-title-by">by Michele Grasselli</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" class="btn ghost" id="btnNew" title="Nuova stima (azzera tutto)">Nuovo</button>
+        <button type="button" class="btn ghost" id="btnImport" title="Importa una stima .json">Importa</button>
+        <button type="button" class="btn ghost" id="btnJson" title="Esporta la stima in JSON (Ctrl+S)">JSON</button>
+        <button type="button" class="btn ghost" id="btnXlsx" title="Esporta in un file Excel (.xlsx)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 6.2h11M2.5 9.8h11M6.4 2.5v11" stroke="currentColor" stroke-width="1.1"/></svg>
+          Excel
+        </button>
+        <button type="button" class="btn dark" id="btnPdf" title="Esporta il riepilogo in PDF">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8h5.2L13 5.6v8.6H4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M9.2 1.8v3.9H13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 9.2h4M6 11.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          PDF
+        </button>
+        <button type="button" class="btn primary" id="btnAddWeek" title="Aggiungi una settimana">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Settimana
+        </button>
+        <input type="file" id="fileInput" accept=".json,application/json" hidden>
+      </div>
+    </header>
+
+    <div class="statsbar" id="statsbar"></div>
+
+    <div class="scroller" id="scroller">
+      <!-- ================= SETUP ================= -->
+      <section class="card setup" id="setup" aria-label="Setup">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.6v2M8 12.4v2M1.6 8h2M12.4 8h2M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M3.5 12.5l1.4-1.4M11.1 4.9l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+            Setup
+          </div>
+          <div class="card-sub">Costi unitari per persona · auto: 1 ogni 3 persone</div>
+          <button type="button" class="btn ghost sm" id="btnDefaults" title="Ripristina i costi predefiniti">Ripristina predefiniti</button>
+        </div>
+        <div class="setup-body">
+          <div class="setup-col">
+            <label class="field-label">Tipo di trasferta</label>
+            <div class="segmented" role="radiogroup" aria-label="Tipo di trasferta">
+              <button type="button" role="radio" data-mode="italia">Italia</button>
+              <button type="button" role="radio" data-mode="estero">Estero</button>
+            </div>
+            <label class="switch" id="noFlightsWrap" title="Disponibile solo per trasferta Italia">
+              <input type="checkbox" id="noFlights">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span class="switch-text">Trasferta Italia senza voli<small>azzera voli e auto per/da aeroporto</small></span>
+            </label>
+            <label class="field">
+              <span>Prima settimana (lunedì)</span>
+              <input type="date" id="startDate">
+            </label>
+          </div>
+          <div class="setup-grid">
+            <label class="field" data-allow="italia"><span>Indennità Italia</span><div class="money"><input type="number" min="0" step="0.5" data-k="allowanceItaly"><em>€/notte</em></div></label>
+            <label class="field" data-allow="estero"><span>Indennità estero</span><div class="money"><input type="number" min="0" step="0.5" data-k="allowanceAbroad"><em>€/notte</em></div></label>
+            <label class="field"><span>Pranzo</span><div class="money"><input type="number" min="0" step="0.5" data-k="lunch"><em>€</em></div></label>
+            <label class="field"><span>Cena</span><div class="money"><input type="number" min="0" step="0.5" data-k="dinner"><em>€</em></div></label>
+            <label class="field"><span>Hotel</span><div class="money"><input type="number" min="0" step="1" data-k="hotel"><em>€/notte</em></div></label>
+            <label class="field" data-fl="1"><span>Auto per/da aeroporto</span><div class="money"><input type="number" min="0" step="1" data-k="airportCar"><em>€/tratta</em></div></label>
+            <label class="field"><span>Auto in loco</span><div class="money"><input type="number" min="0" step="1" data-k="siteCar"><em>€/giorno</em></div></label>
+            <label class="field" data-fl="1"><span>Volo solo andata</span><div class="money"><input type="number" min="0" step="1" data-k="flight" placeholder="da inserire"><em>€</em></div></label>
+          </div>
+        </div>
+        <div class="setup-warn" id="setupWarn" hidden></div>
+      </section>
+
+      <div class="layout">
+        <main class="main-col">
+          <div class="section-head">
+            <h2>Settimane</h2>
+            <p>Aggiungi le persone con <b>+ HW</b>, <b>+ SW</b>, <b>+ PMPE</b>, <b>+ Varie</b>. Trascina una risorsa su un'altra settimana per farla restare on site nel weekend (niente voli in mezzo).</p>
+          </div>
+          <div id="weeks" class="weeks"></div>
+          <div class="week-drop-new" id="dropNew">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span>Aggiungi settimana <small>oppure trascina qui una risorsa per continuarla in una nuova settimana</small></span>
+          </div>
+
+          <section class="card extras" aria-label="Spese varie">
+            <div class="card-head">
+              <div class="card-title">
+                <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 2.5h10v11l-2-1.3-1.7 1.3L8 12.2l-1.3 1.3L5 12.2l-2 1.3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.5 6h5M5.5 8.6h3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
+                Spese varie
+              </div>
+              <div class="card-sub">Si sommano al totale della trasferta</div>
+              <button type="button" class="btn sm" id="btnAddExtra">+ Spesa</button>
+            </div>
+            <div id="extras"></div>
+          </section>
+        </main>
+
+        <aside class="side-col" aria-label="Riepilogo costi">
+          <section class="card summary" id="summary"></section>
+        </aside>
+      </div>
+      <footer class="foot">TravelCalculator by MG V0 · by Michele Grasselli · i dati restano salvati in questo browser</footer>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog class="modal" id="confirmDlg">
+    <form method="dialog">
+      <h3 id="confirmTitle">Conferma</h3>
+      <p id="confirmText"></p>
+      <div class="modal-actions">
+        <button class="btn ghost" value="cancel">Annulla</button>
+        <button class="btn danger" value="ok" id="confirmOk">Conferma</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/calc.js"></script>
+  <script src="js/pdf.js"></script>
+  <script src="js/xlsx.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

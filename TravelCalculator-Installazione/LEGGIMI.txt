@@ -1,0 +1,52 @@
+TravelCalculator by MG V0 - Pacchetto di installazione
+=====================================================
+
+Copia l'intera cartella "TravelCalculator-Installazione" sul nuovo PC
+(chiavetta USB, rete, cloud...). Non serve installare nient'altro:
+nessun Python, Node.js o connessione internet.
+
+REQUISITI
+---------
+- Windows 10 o Windows 11 (Home o Pro)
+- Un browser recente: Microsoft Edge (gia' presente in Windows),
+  Chrome o Firefox
+
+INSTALLAZIONE (consigliata)
+---------------------------
+1. Fai doppio clic su "Installa TravelCalculator.bat".
+2. L'app viene copiata in %LOCALAPPDATA%\TravelCalculator e vengono
+   creati i collegamenti "TravelCalculator by MG V0", con l'icona
+   dell'app, sul Desktop e nel menu Start. Non servono permessi di
+   amministratore.
+3. Il collegamento apre l'app in una finestra dedicata di Edge.
+4. L'app compare anche in Impostazioni > App > App installate.
+
+Se Windows mostra "Windows ha protetto il PC" (SmartScreen), scegli
+"Ulteriori informazioni" -> "Esegui comunque": succede con qualsiasi
+file .bat scaricato o copiato da un altro computer.
+
+USO SENZA INSTALLAZIONE
+-----------------------
+Doppio clic su "Avvia senza installare.bat" (oppure apri direttamente
+app\index.html): l'app si apre nel browser predefinito.
+
+DISINSTALLAZIONE
+----------------
+Doppio clic su "Disinstalla TravelCalculator.bat", oppure da
+Impostazioni > App > App installate > "TravelCalculator by MG V0".
+
+TRASFERIRE LE STIME DA UN PC ALL'ALTRO
+--------------------------------------
+Le stime vengono salvate automaticamente nel browser del PC su cui
+lavori, quindi NON viaggiano con questa cartella. Per portarle sul
+nuovo PC:
+1. sul vecchio PC usa "JSON" per salvare la stima in un file .json;
+2. sul nuovo PC usa "Importa" e scegli quel file.
+
+CONTENUTO
+---------
+app\                                 l'applicazione (index.html, css, js, assets)
+Installa TravelCalculator.bat        installazione per l'utente corrente
+Avvia senza installare.bat           avvio diretto dalla cartella
+Disinstalla TravelCalculator.bat     rimozione
+installa.ps1 / disinstalla.ps1       script usati dai file .bat

@@ -1,0 +1,13 @@
+# File di sistema e strumenti
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+
+# Output locali dell'anteprima
+.claude/preview-output.pdf
+*.log
